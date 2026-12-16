@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 //
-// CantorFi MCP bridge: speaks MCP over stdio and forwards every message to the public
-// CantorFi MCP endpoint (Streamable HTTP). No dependency, no key, read-only.
+// Bridge for MCP clients that only launch local servers: speaks MCP over stdio and forwards every message to the public
+// MCP server of CantorFi and of the applications built on it (Streamable HTTP). No dependency, no key, nothing signed.
 //
 //   npx -y github:cantorfi/cantorfi-mcp
 
@@ -28,7 +28,7 @@ async function forward(line) {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: text,
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(60_000),
     })
     // 202: the message was a notification, the server has nothing to answer.
     if (response.status === 202 || response.status === 204) return

@@ -1,14 +1,14 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.cantorfi/cantorfi-mcp",
-  "title": "CantorFi lending vaults and agent door",
-  "description": "CantorFi on Base: vaults, positions, unsigned transactions, x402 paid services, apps built on it.",
+  "title": "CantorFi agent door",
+  "description": "One agent door for CantorFi and its apps on Base: lending, swaps, Sjothr raises and cover, x402.",
   "websiteUrl": "https://www.cantorfi.xyz",
   "repository": {
     "url": "https://github.com/cantorfi/cantorfi-mcp",
     "source": "github"
   },
-  "version": "0.8.0",
+  "version": "0.9.0",
   "remotes": [
     {
       "type": "streamable-http",

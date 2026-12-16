@@ -1,23 +1,18 @@
-// The chain side of the agent: its provider (from the CantorFi door) and the sending of prepared transactions.
+// The chain side of the agent: network and contracts from the CantorFi door, its provider and its wallet, and the sending
+// of transactions that check.mjs has accepted.
 import { ethers } from 'ethers'
 import { AgentError, DOOR, agentWallet } from './state.mjs'
 import { tool } from './door.mjs'
 
 let contextPromise = null
-/** Network, contracts and wallet, read once from the door: { contracts, provider, wallet, allowed }. */
+/** Network, contracts and wallet, read once from the door: { contracts, provider, wallet }. */
 export function context() {
   return contextPromise ||= (async () => {
     const contracts = await tool(DOOR, 'cantorfi_contracts')
     const provider = new ethers.JsonRpcProvider(process.env.CANTORFI_RPC_URL || contracts.publicRpc, undefined, { batchMaxCount: 1, cacheTimeout: -1 })
     const { chainId } = await provider.getNetwork()
     if (Number(chainId) !== Number(contracts.chainId)) throw new AgentError(`The RPC is on chain ${chainId}, CantorFi runs on chain ${contracts.chainId}.`)
-    // The agent only signs transactions to the addresses the door declares in its deployment manifest: vaults, their
-    // tokens, receipt tokens and staking contracts, the manifest tokens and the swap router.
-    const allowed = new Set([
-      ...contracts.vaults.flatMap((vault) => [vault.vault, vault.tokenAddress, vault.receiptToken, vault.staking]),
-      ...Object.values(contracts.tokens || {}), contracts.swapRouter,
-    ].filter(Boolean).map((address) => String(address).toLowerCase()))
-    return { contracts, provider, wallet: await agentWallet(provider), allowed }
+    return { contracts, provider, wallet: await agentWallet(provider) }
   })().catch((error) => { contextPromise = null; throw error })
 }
 
@@ -25,35 +20,51 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 async function retry(action, attempts = 6) {
   for (let attempt = 1; ; attempt += 1) {
     try { return await action() } catch (error) {
-      if (attempt === attempts) throw error
+      // A call the contract refuses is refused for good; a network fault is tried again.
+      if (attempt === attempts || error?.code === 'CALL_EXCEPTION') throw error
       await sleep(1500 * attempt)
     }
   }
 }
 
+// Base includes a transaction for a tip far below one gwei: a node that suggests more would only lock the wallet's ETH.
+const MAX_TIP = ethers.parseUnits('0.01', 'gwei')
+async function fees(provider) {
+  const [block, suggested] = await Promise.all([provider.getBlock('latest'), provider.send('eth_maxPriorityFeePerGas', []).then(BigInt, () => MAX_TIP)])
+  const tip = suggested < MAX_TIP ? suggested : MAX_TIP
+  return { maxPriorityFeePerGas: tip, maxFeePerGas: (block.baseFeePerGas ?? 0n) * 2n + tip }
+}
+
+/** Plays the whole action on the latest block, each transaction seeing the ones before it: an action the contracts would
+ *  refuse halfway is stopped here, before anything is signed. */
+async function rehearse(steps) {
+  const { provider, wallet } = await context()
+  const calls = steps.map((step) => ({ from: wallet.address, to: step.to, data: step.data, value: ethers.toQuantity(step.value) }))
+  let played
+  // A node without this method: each transaction is still estimated before it is sent.
+  try { played = (await provider.send('eth_simulateV1', [{ blockStateCalls: [{ calls }] }, 'latest']))[0].calls } catch { return }
+  const refused = played.findIndex((call) => call.status !== '0x1')
+  if (refused < 0) return
+  const reason = played[refused].error?.message
+  throw new AgentError(`The contract refuses "${steps[refused].description}"${reason ? ` (${reason})` : ''}: nothing was signed.`)
+}
+
 let nextNonce = 0
-/** Signs and sends, in order, the transactions a door prepared for this wallet; returns the confirmed hashes.
- *  `also`: addresses an application module has checked itself (the contract registered for it on CantorFi). */
-export async function signAndSend(prepared, log = () => {}, also = []) {
-  const { provider, wallet, allowed, contracts } = await context()
-  const { chainId } = await provider.getNetwork()
-  if (BigInt(prepared.chainId) !== chainId) throw new AgentError(`Prepared for chain ${prepared.chainId}, the wallet is on chain ${chainId}: nothing was signed.`)
+/** Signs and sends, in order, transactions check.mjs has accepted; returns the confirmed hashes. */
+export async function send(steps, log = () => {}) {
+  const { provider, wallet } = await context()
+  await rehearse(steps)
   const hashes = []
-  for (const transaction of prepared.transactions) {
-    if (transaction.from !== wallet.address) throw new AgentError('Prepared for another wallet: nothing was signed.')
-    const target = String(transaction.to).toLowerCase()
-    if (!allowed.has(target) && !also.some((address) => String(address).toLowerCase() === target)) throw new AgentError(`${transaction.to} is not a vault or a token of the CantorFi manifest: nothing was signed.`)
-    // ETH leaves the wallet only for a swap sold in ETH, sent to the swap router of the manifest.
-    if (BigInt(transaction.value || 0) !== 0n && !(contracts.swapRouter && String(contracts.swapRouter).toLowerCase() === target)) throw new AgentError(`"${transaction.description}" sends ETH to an address that is not the CantorFi swap router: nothing was signed.`)
-    const request = { to: transaction.to, data: transaction.data, value: BigInt(transaction.value || 0) }
+  for (const step of steps) {
+    const request = { to: step.to, data: step.data, value: step.value }
     const nonce = Math.max(nextNonce, await retry(() => provider.getTransactionCount(wallet.address, 'pending')))
-    // A vault accrues interest once per second: the gas limit keeps a margin over the estimate.
+    // Interest accrues and prices move between the estimate and the block: the gas limit keeps half more.
     const estimate = await retry(() => provider.estimateGas({ ...request, from: wallet.address }))
-    const sent = await wallet.sendTransaction({ ...request, nonce, gasLimit: estimate * 3n / 2n })
+    const sent = await wallet.sendTransaction({ ...request, nonce, gasLimit: estimate * 3n / 2n, ...(await retry(() => fees(provider))) })
     nextNonce = nonce + 1
     const receipt = await retry(() => sent.wait())
-    if (receipt.status !== 1) throw new AgentError(`"${transaction.description}" reverted: ${receipt.hash}`)
-    log({ step: transaction.description, transaction: receipt.hash, block: receipt.blockNumber })
+    if (receipt.status !== 1) throw new AgentError(`"${step.description}" reverted: ${receipt.hash}`)
+    log({ step: step.description, transaction: receipt.hash, block: receipt.blockNumber })
     hashes.push(receipt.hash)
   }
   return hashes

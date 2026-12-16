@@ -20,8 +20,8 @@ export function chooseTerms(required, chainId) {
 
 /**
  * POSTs `body` to `url`; on HTTP 402 pays the announced price and repeats the request.
- * `maxAtomic` is the ceiling in token units; `expect` pins the receiver, the token and the exact amount when the
- * caller already knows them. Returns the final status and body, and `paid` when a payment was made.
+ * `maxAtomic` is the ceiling in token units; `expect` pins the receiver, the token and, when the caller knows it, the
+ * exact amount. Returns the final status and body, `paid` when a payment was made, else the desk's `reason`.
  */
 export async function payX402({ url, body, headers = {}, wallet, provider, maxAtomic, expect = null, timeoutMs = 150_000 }) {
   const init = { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }
@@ -34,7 +34,7 @@ export async function payX402({ url, body, headers = {}, wallet, provider, maxAt
   if (!terms) throw new AgentError('x402: no offer this wallet can pay (exact amount, signed authorization, its own chain).')
   if (required.resource?.url && required.resource.url !== url) throw new AgentError(`x402: the desk announces another resource (${required.resource.url}), nothing was signed.`)
   const amount = BigInt(terms.amount)
-  if (expect && (!same(terms.payTo, expect.payTo) || !same(terms.asset, expect.asset) || amount !== BigInt(expect.amount))) {
+  if (expect && (!same(terms.payTo, expect.payTo) || !same(terms.asset, expect.asset) || (expect.amount != null && amount !== BigInt(expect.amount)))) {
     throw new AgentError('x402: unexpected payment request, nothing was signed.')
   }
   if (amount > BigInt(maxAtomic)) throw new AgentError(`x402: the price (${amount}) is above the ceiling (${maxAtomic}), nothing was signed.`)
@@ -42,7 +42,8 @@ export async function payX402({ url, body, headers = {}, wallet, provider, maxAt
   const token = new ethers.Contract(terms.asset, ['function DOMAIN_SEPARATOR() view returns (bytes32)', 'function balanceOf(address) view returns (uint256)'], provider)
   if (await token.DOMAIN_SEPARATOR() !== ethers.TypedDataEncoder.hashDomain(domain)) throw new AgentError('x402: the announced signing domain is not the token\'s, nothing was signed.')
   if (await token.balanceOf(wallet.address) < amount) throw new AgentError('x402: the wallet does not hold enough of the payment token.')
-  const now = Math.floor(Date.now() / 1000)
+  // The token judges the authorization on the chain's clock, not on this machine's.
+  const now = (await provider.getBlock('latest')).timestamp
   const authorization = { from: wallet.address, to: terms.payTo, value: terms.amount, validAfter: '0',
     validBefore: String(now + Math.min(Number(terms.maxTimeoutSeconds) || 240, 600)), nonce: ethers.hexlify(randomBytes(32)) }
   const signature = await wallet.signTypedData(domain, TYPES, authorization)
@@ -55,6 +56,7 @@ export async function payX402({ url, body, headers = {}, wallet, provider, maxAt
   const receiptHeader = second.headers.get('PAYMENT-RESPONSE')
   let receipt = null
   try { receipt = receiptHeader ? decodePaymentResponseHeader(receiptHeader) : null } catch { receipt = null }
-  return { status: second.status, body: await second.json().catch(() => null), terms,
+  const refused = second.headers.get('PAYMENT-REQUIRED')
+  return { status: second.status, body: await second.json().catch(() => null), terms, reason: refused ? decodePaymentRequiredHeader(refused).error ?? null : null,
     paid: second.status >= 200 && second.status < 300 ? { amountAtomic: terms.amount, asset: terms.asset, payTo: terms.payTo, transaction: receipt?.transaction ?? null } : null }
 }

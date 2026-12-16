@@ -1,10 +1,12 @@
 // State of the single agent: one wallet, kept on this machine. The private key is created at first use and stored
 // in the state file (mode 600); it signs locally and is never sent anywhere.
+import { readFileSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { ethers } from 'ethers'
 
+export const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version
 export const DIR = process.env.CANTORFI_AGENT_DIR || path.join(os.homedir(), '.cantorfi-agent')
 export const STATE = path.join(DIR, 'state.json')
 export const DOOR = (process.env.CANTORFI_DOOR_URL || 'https://www.cantorfi.xyz/api/mcp').replace(/\/+$/, '')

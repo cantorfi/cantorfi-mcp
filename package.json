@@ -1,7 +1,7 @@
 {
   "name": "cantorfi-mcp",
-  "version": "0.8.0",
-  "description": "The CantorFi agent: one agent with its own wallet for CantorFi and every application built on it (lending, x402 payments in USDC, ICARE predictions and tribunal, Sjothr raises), plus the MCP bridge to the CantorFi door.",
+  "version": "0.9.0",
+  "description": "One agent with its own wallet, and one MCP server, for CantorFi and every application built on it: lending vaults, swaps, Sjothr raises and cover, x402 services in USDC on Base.",
   "mcpName": "io.github.cantorfi/cantorfi-mcp",
   "type": "module",
   "license": "MIT",
@@ -18,8 +18,7 @@
   ],
   "scripts": {
     "start": "node src/bridge.mjs",
-    "agent": "node src/agent/cli.mjs",
-    "test": "node --test test/*.test.mjs"
+    "agent": "node src/agent/cli.mjs"
   },
   "repository": {
     "type": "git",
@@ -29,14 +28,16 @@
   "keywords": [
     "agent",
     "ai-agents",
+    "b20",
     "base",
     "cantorfi",
     "defi",
-    "isolated-lending",
+    "fundraising",
     "lending",
-    "liquidation",
     "mcp",
     "model-context-protocol",
+    "sjothr",
+    "tokenized-stocks",
     "usdc",
     "x402"
   ],

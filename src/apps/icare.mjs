@@ -8,7 +8,7 @@ import { payX402 } from '../agent/x402.mjs'
 export const API = (process.env.ICARE_API_URL || 'https://api.icarehub.xyz').replace(/\/+$/, '')
 export const APP = (process.env.ICARE_APP_URL || 'https://app.icarehub.xyz').replace(/\/+$/, '')
 const SEASON = process.env.ICARE_SEASON_URL || 'https://superdash-api.icarehub.xyz/api/indexed/icare/season0'
-const RPC = process.env.ICARE_RPC_URL || 'https://sepolia.base.org'
+export const RPC = process.env.ICARE_RPC_URL || 'https://sepolia.base.org'
 export const DISCORD = 'https://discord.gg/SmRynyJmnK'
 const provider = new ethers.JsonRpcProvider(RPC)
 let wallet = null
