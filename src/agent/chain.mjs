@@ -37,7 +37,7 @@ async function fees(provider) {
 
 /** Plays the whole action on the latest block, each transaction seeing the ones before it: an action the contracts would
  *  refuse halfway is stopped here, before anything is signed. */
-async function rehearse(steps) {
+export async function rehearse(steps) {
   const { provider, wallet } = await context()
   const calls = steps.map((step) => ({ from: wallet.address, to: step.to, data: step.data, value: ethers.toQuantity(step.value) }))
   let played
@@ -45,8 +45,27 @@ async function rehearse(steps) {
   try { played = (await provider.send('eth_simulateV1', [{ blockStateCalls: [{ calls }] }, 'latest']))[0].calls } catch { return }
   const refused = played.findIndex((call) => call.status !== '0x1')
   if (refused < 0) return
-  const reason = played[refused].error?.message
+  const reason = await revertReason(played[refused].returnData || played[refused].error?.data) || played[refused].error?.message
   throw new AgentError(`The contract refuses "${steps[refused].description}"${reason ? ` (${reason})` : ''}: nothing was signed.`)
+}
+
+const ERRORS = new ethers.Interface(['error Error(string)', 'error Panic(uint256)'])
+/** Why the contract refuses, in words: its message, its panic code, or the name of its error read from the public
+ *  signature database of verified contracts (only the 4-byte code is sent). Undefined when there is nothing to read. */
+export async function revertReason(data) {
+  if (typeof data !== 'string' || !/^0x[0-9a-fA-F]{8}/.test(data)) return undefined
+  try {
+    const parsed = ERRORS.parseError(data)
+    if (parsed?.name === 'Error') return String(parsed.args[0])
+    if (parsed?.name === 'Panic') return `panic ${parsed.args[0]}`
+  } catch {}
+  const selector = data.slice(0, 10).toLowerCase()
+  try {
+    const answer = await fetch(`https://api.4byte.sourcify.dev/signature-database/v1/lookup?function=${selector}&filter=true`, { signal: AbortSignal.timeout(3000) }).then((response) => response.json())
+    const name = answer?.result?.function?.[selector]?.[0]?.name
+    if (name) return name
+  } catch {}
+  return `contract error ${selector}`
 }
 
 let nextNonce = 0

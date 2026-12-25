@@ -1,7 +1,7 @@
 {
   "name": "cantorfi-mcp",
-  "version": "0.9.0",
-  "description": "One agent with its own wallet, and one MCP server, for CantorFi and every application built on it: lending vaults, swaps, Sjothr raises and cover, x402 services in USDC on Base.",
+  "version": "0.10.0",
+  "description": "One agent with its own wallet, and one MCP server, for CantorFi and every site built on it: lending vaults, swaps, the tools each site publishes, x402 services in USDC on Base.",
   "mcpName": "io.github.cantorfi/cantorfi-mcp",
   "type": "module",
   "license": "MIT",
@@ -32,12 +32,9 @@
     "base",
     "cantorfi",
     "defi",
-    "fundraising",
     "lending",
     "mcp",
     "model-context-protocol",
-    "sjothr",
-    "tokenized-stocks",
     "usdc",
     "x402"
   ],
