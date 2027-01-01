@@ -1,0 +1,38 @@
+{
+  "name": "cantorfi",
+  "owner": {
+    "name": "CantorFi",
+    "url": "https://github.com/cantorfi"
+  },
+  "metadata": {
+    "description": "CantorFi for coding agents.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "cantorfi",
+      "source": "./plugins/cantorfi",
+      "version": "1.0.0",
+      "description": "Connects the agent to CantorFi's own MCP server on Base: live vaults and rates, a wallet's loans with the prices at which they can be liquidated, the loans open to liquidation, and unsigned transactions that the agent's own wallet signs. No account and no key.",
+      "author": {
+        "name": "CantorFi",
+        "url": "https://github.com/cantorfi"
+      },
+      "homepage": "https://www.cantorfi.xyz",
+      "repository": "https://github.com/cantorfi/cantorfi-mcp",
+      "license": "MIT",
+      "keywords": [
+        "ai-agents",
+        "base",
+        "cantorfi",
+        "defi",
+        "lending",
+        "mcp",
+        "swap",
+        "usdc",
+        "x402"
+      ],
+      "category": "defi"
+    }
+  ]
+}

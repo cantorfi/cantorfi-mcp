@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "cantorfi": {
+      "type": "http",
+      "url": "https://www.cantorfi.xyz/api/mcp"
+    }
+  }
+}

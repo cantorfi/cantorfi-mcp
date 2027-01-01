@@ -1,7 +1,7 @@
 {
   "name": "cantorfi-mcp",
-  "version": "0.10.0",
-  "description": "One agent with its own wallet, and one MCP server, for CantorFi and every site built on it: lending vaults, swaps, the tools each site publishes, x402 services in USDC on Base.",
+  "version": "1.0.0",
+  "description": "CantorFi's own MCP server for clients that only launch local servers.",
   "mcpName": "io.github.cantorfi/cantorfi-mcp",
   "type": "module",
   "license": "MIT",
@@ -9,16 +9,14 @@
     "node": ">=22"
   },
   "bin": {
-    "cantorfi-mcp": "src/bridge.mjs",
-    "cantorfi-agent": "src/agent/cli.mjs"
+    "cantorfi-mcp": "src/bridge.mjs"
   },
   "files": [
     "src",
     "README.md"
   ],
   "scripts": {
-    "start": "node src/bridge.mjs",
-    "agent": "node src/agent/cli.mjs"
+    "start": "node src/bridge.mjs"
   },
   "repository": {
     "type": "git",
@@ -26,20 +24,15 @@
   },
   "homepage": "https://www.cantorfi.xyz",
   "keywords": [
-    "agent",
     "ai-agents",
-    "b20",
     "base",
     "cantorfi",
     "defi",
     "lending",
     "mcp",
-    "model-context-protocol",
+    "swap",
     "usdc",
-    "x402"
-  ],
-  "dependencies": {
-    "@x402/core": "2.19.0",
-    "ethers": "6.17.0"
-  }
+    "x402",
+    "model-context-protocol"
+  ]
 }

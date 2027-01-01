@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 //
-// Bridge for MCP clients that only launch local servers: speaks MCP over stdio and forwards every message to the public
-// MCP server of CantorFi and of the applications built on it (Streamable HTTP). No dependency, no key, nothing signed.
+// Bridge for MCP clients that only launch local servers: speaks MCP over stdio and forwards every message to CantorFi's own
+// MCP server (Streamable HTTP). No dependency, no key, nothing signed.
 //
 //   npx -y github:cantorfi/cantorfi-mcp
 

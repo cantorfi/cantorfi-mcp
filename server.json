@@ -1,14 +1,23 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.cantorfi/cantorfi-mcp",
-  "title": "CantorFi agent guide",
-  "description": "One guide for AI agents on CantorFi and every site built on it, on Base: lending, swaps, x402.",
+  "title": "CantorFi",
+  "description": "CantorFi on Base for any AI agent: loans, staking, swaps, listed shares, liquidations, apps.",
   "websiteUrl": "https://www.cantorfi.xyz",
+  "icons": [
+    {
+      "src": "https://www.cantorfi.xyz/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
   "repository": {
     "url": "https://github.com/cantorfi/cantorfi-mcp",
     "source": "github"
   },
-  "version": "0.10.0",
+  "version": "1.0.0",
   "remotes": [
     {
       "type": "streamable-http",
