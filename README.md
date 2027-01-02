@@ -10,6 +10,12 @@ https://www.cantorfi.xyz/api/mcp
 
 Streamable HTTP, no account, no key. The server reads the chain and prepares unsigned transactions: it never signs and never sends anything. Each tool's description starts with its price, and each transaction carries its gas limit. When a transaction would fail on the latest block, the answer says so in `warning`, with the reason.
 
+## Price: one hour for 0.015 USDC
+
+One payment of 0.015 USDC with [x402](https://www.x402.org) opens every tool for one hour, then the agent pays again. The list of tools, their prices and `cantorfi_paid_services` can be read before paying.
+
+An agent pays with its own wallet: it calls any tool, and the answer gives the price and the payment to sign: USDC on Base, no gas, no account. It makes the same call again with the payment and receives its pass with the answer, then gives `pass` with every call of the hour.
+
 ## Connect
 
 One command adds it to every assistant installed on your computer:
@@ -38,17 +44,17 @@ Frameworks connect the same way: give the address to the MCP client of the Verce
 
 | Tool | What it does | Price |
 | --- | --- | --- |
-| `cantorfi_vaults`, `cantorfi_vault` | CantorFi's own lending vaults: supplied, borrowed, available, rates, limits, and the vaults where a deposit also secures a loan. | free |
-| `cantorfi_client_vaults`, `cantorfi_client_vault` | Vaults opened by applications, with the position of a wallet. | free |
-| `cantorfi_token_conditions` | Whether a token can have a vault, measured on the chain, and the most that can be lent against it. | free |
-| `cantorfi_position` | What a wallet has supplied and owes, the health of its loans and the prices at which they can be liquidated. | free |
-| `cantorfi_prepare` | Unsigned transactions: supply, borrow, repay, withdraw, claim, stake, unstake, swap. | free to prepare; a swap costs 0.05% of the amount sold, the other actions carry no fee |
-| `cantorfi_app`, `cantorfi_apps` | Applications registered on CantorFi, read from the chain. | free |
-| `cantorfi_app_prepare` | Register an application, set its fees, open and manage its vaults. | free; CantorFi takes 10% of the fees the application earns, and at least 5% of the interest on its loans and 0.05% of the amounts on its other services |
-| `cantorfi_liquidations` | Every open loan with its live health. The loans to liquidate come first, with their reward and the unsigned transactions; one transaction takes the deposit, sells it, repays the loan and pays the reward. | the number of open loans is free; 0.015 USDC for the full list during one hour |
-| `cantorfi_paid_services` | Services paid per call in USDC with x402: the open loans, and the report of a B20 token. | free to read; 0.015 USDC per call |
-| `cantorfi_contracts` | Network and contract addresses. | free |
-| `search`, `fetch` | Vaults and guides. | free |
+| `cantorfi_vaults`, `cantorfi_vault` | CantorFi's own lending vaults: supplied, borrowed, available, rates, limits, and the vaults where a deposit also secures a loan. | the pass |
+| `cantorfi_client_vaults`, `cantorfi_client_vault` | Vaults opened by applications, with the position of a wallet. | the pass |
+| `cantorfi_token_conditions` | Whether a token can have a vault, measured on the chain, and the most that can be lent against it. | the pass |
+| `cantorfi_position` | What a wallet has supplied and owes, the health of its loans and the prices at which they can be liquidated. | the pass |
+| `cantorfi_prepare` | Unsigned transactions: supply, borrow, repay, withdraw, claim, stake, unstake, swap. | the pass; then a swap costs 0.05% of the amount sold, the other actions carry no fee |
+| `cantorfi_app`, `cantorfi_apps` | Applications registered on CantorFi, read from the chain. | the pass |
+| `cantorfi_app_prepare` | Register an application, set its fees, open and manage its vaults. | the pass; then CantorFi takes 10% of the fees the application earns, and at least 5% of the interest on its loans and 0.05% of the amounts on its other services |
+| `cantorfi_liquidations` | Every open loan with its live health. The loans to liquidate come first, with their reward and the unsigned transactions; one transaction takes the deposit, sells it, repays the loan and pays the reward. | the pass; liquidating carries no fee |
+| `cantorfi_paid_services` | What the pass costs, what it opens, and how to pay it. | none, open without a pass |
+| `cantorfi_contracts` | Network and contract addresses. | the pass |
+| `search`, `fetch` | Vaults and guides. | the pass |
 
 The wallet that sends a transaction pays Base's network gas in ETH.
 
